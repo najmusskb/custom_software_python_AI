@@ -50,14 +50,13 @@ const clock = computed(() =>
       </button>
 
       <div class="flex items-center gap-2.5 min-w-0 pr-2">
-        <div class="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white shadow-md shadow-blue-300/50 ring-2 ring-white/70">
-          <span class="text-[12px] font-black">S</span>
+        <div class="hidden sm:inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white shadow-md shadow-blue-300/50 ring-2 ring-white/70">
+          <img v-if="appStore.logoUrl" :src="appStore.logoUrl" alt="logo" class="h-full w-full object-contain" />
+          <span v-else class="text-[12px] font-black">{{ appStore.brandInitial }}</span>
         </div>
         <div class="min-w-0 leading-none">
-          <p class="text-[15px] font-extrabold tracking-tight text-slate-900 truncate">
-            Sakib <span class="text-blue-700">POS</span>
-          </p>
-          <p class="hidden md:block text-[9px] font-bold tracking-[0.16em] text-blue-500 uppercase">Software</p>
+          <p class="text-[15px] font-extrabold tracking-tight text-slate-900 truncate">{{ appStore.displayName }}</p>
+          <p v-if="appStore.companyName && appStore.companyName !== appStore.displayName" class="hidden md:block text-[9px] font-bold tracking-[0.16em] text-blue-500 uppercase truncate">{{ appStore.companyName }}</p>
         </div>
       </div>
 

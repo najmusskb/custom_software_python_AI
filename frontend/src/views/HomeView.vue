@@ -1,7 +1,9 @@
 <script setup>
 import { onMounted, ref } from "vue";
 import { fetchHealth } from "@/services/api";
+import { useAppStore } from "@/stores/app";
 
+const appStore = useAppStore();
 const status = ref("Checking backend connection...");
 
 onMounted(async () => {
@@ -16,7 +18,7 @@ onMounted(async () => {
 
 <template>
   <section class="card">
-    <h1>SakibPos</h1>
+    <h1>{{ appStore.displayName }}</h1>
     <p>Django REST Framework + Vue 3 (Vite) project structure is ready.</p>
     <p class="status">{{ status }}</p>
   </section>

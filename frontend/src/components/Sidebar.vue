@@ -70,16 +70,24 @@ const singleLinkGroups = computed(() => new Set(["dashboard", "monitor"]));
   >
     <div class="h-[3px] w-full bg-gradient-to-r from-emerald-500 via-sky-500 via-40% to-rose-500 shrink-0"></div>
 
-    <div class="flex h-10 items-center justify-between px-1.5 border-b border-[#93c5fd] bg-[#dbeafe]">
-      <div v-if="!appStore.sidebarCollapsed" class="flex items-center gap-1.5 min-w-0">
-        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-md shadow-blue-300/50 ring-1 ring-white/40">
-          <PosIcon name="dashboard" :size="14" />
-        </span>
-      </div>
+    <div class="flex h-10 w-full items-center justify-between gap-1 border-b border-[#93c5fd] bg-[#dbeafe] px-1">
+      <template v-if="!appStore.sidebarCollapsed">
+        <RouterLink
+          v-for="q in quickLinks"
+          :key="q.to"
+          :to="q.to"
+          :title="q.label"
+          @click="appStore.closeMobileSidebar"
+          class="inline-flex h-7 flex-1 items-center justify-center rounded-md border transition-all duration-150 hover:-translate-y-px"
+          :class="q.cls"
+        >
+          <PosIcon :name="q.icon" :size="13" />
+        </RouterLink>
+      </template>
       <button
         type="button"
-        class="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#93c5fd] bg-white/60 text-slate-700 hover:bg-[#1e40af] hover:text-white hover:border-[#1e40af] transition-colors cursor-pointer"
-        :class="appStore.sidebarCollapsed ? 'mx-auto' : 'ml-auto'"
+        class="hidden lg:inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#93c5fd] bg-white/60 text-slate-700 hover:bg-[#1e40af] hover:text-white hover:border-[#1e40af] transition-colors cursor-pointer"
+        :class="appStore.sidebarCollapsed ? 'mx-auto' : ''"
         :title="appStore.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
         @click="appStore.toggleSidebar"
       >
@@ -87,30 +95,30 @@ const singleLinkGroups = computed(() => new Set(["dashboard", "monitor"]));
       </button>
       <button
         type="button"
-        class="lg:hidden inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#93c5fd] bg-white/60 text-slate-600 hover:bg-white cursor-pointer ml-auto"
+        class="lg:hidden inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#93c5fd] bg-white/60 text-slate-600 hover:bg-white cursor-pointer"
         @click="appStore.closeMobileSidebar"
       >
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
-    <div class="border-b border-[#93c5fd] bg-[#dbeafe] px-1 py-1">
-      <div :class="appStore.sidebarCollapsed ? 'flex flex-col items-center gap-1' : 'grid grid-cols-5 gap-1'">
+    <div v-if="appStore.sidebarCollapsed" class="border-b border-[#93c5fd] bg-[#dbeafe] px-1 py-1">
+      <div class="flex flex-col items-center gap-1">
         <RouterLink
           v-for="q in quickLinks"
           :key="q.to"
           :to="q.to"
           :title="q.label"
           @click="appStore.closeMobileSidebar"
-          class="inline-flex items-center justify-center rounded-lg border transition-all duration-150 hover:-translate-y-px"
-          :class="[q.cls, appStore.sidebarCollapsed ? 'h-9 w-9' : 'h-8 w-full']"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-all duration-150 hover:-translate-y-px"
+          :class="q.cls"
         >
           <PosIcon :name="q.icon" :size="15" />
         </RouterLink>
       </div>
     </div>
 
-    <nav class="flex-1 min-h-0 overflow-y-auto px-1 py-1 space-y-0 bg-[#dbeafe]" aria-label="Main Navigation">
+    <nav class="flex-1 min-h-0 flex flex-col overflow-y-auto px-1 py-1 space-y-0 bg-[#dbeafe]" aria-label="Main Navigation">
       <div v-for="group in navGroups" :key="group.id" class="mb-0">
         <RouterLink
           v-if="singleLinkGroups.has(group.id)"
@@ -180,6 +188,97 @@ const singleLinkGroups = computed(() => new Set(["dashboard", "monitor"]));
           <div v-else-if="!appStore.sidebarCollapsed" class="border-b" :class="group.accent.rail"></div>
         </template>
       </div>
+
+      <div v-if="!appStore.sidebarCollapsed" class="mt-auto flex justify-center pb-1 pt-3">
+        <div class="robot-float relative">
+          <div class="pointer-events-none absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-400/30 blur-2xl"></div>
+          <div class="pointer-events-none absolute left-0 top-6 h-14 w-14 rounded-full bg-cyan-400/40 blur-2xl"></div>
+          <div class="pointer-events-none absolute bottom-2 right-0 h-14 w-14 rounded-full bg-fuchsia-400/40 blur-2xl"></div>
+          <svg class="relative h-[160px] w-[160px]" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="sbHead" x1="40" y1="36" x2="120" y2="98" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffffff" />
+                <stop offset="0.5" stop-color="#dbeafe" />
+                <stop offset="1" stop-color="#a5b4fc" />
+              </linearGradient>
+              <linearGradient id="sbFace" x1="50" y1="46" x2="110" y2="84" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0b1220" />
+                <stop offset="1" stop-color="#1e1b4b" />
+              </linearGradient>
+              <linearGradient id="sbBody" x1="54" y1="100" x2="106" y2="138" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8" />
+                <stop offset="0.5" stop-color="#6366f1" />
+                <stop offset="1" stop-color="#a855f7" />
+              </linearGradient>
+              <linearGradient id="sbArm" x1="0" y1="104" x2="0" y2="136" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#818cf8" />
+                <stop offset="1" stop-color="#6366f1" />
+              </linearGradient>
+              <linearGradient id="sbEar" x1="0" y1="54" x2="0" y2="78" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#a78bfa" />
+                <stop offset="1" stop-color="#6366f1" />
+              </linearGradient>
+              <radialGradient id="sbAntenna" cx="0.5" cy="0.5" r="0.5">
+                <stop stop-color="#6ee7b7" />
+                <stop offset="1" stop-color="#10b981" />
+              </radialGradient>
+              <radialGradient id="sbBotGlow" cx="0.5" cy="0.5" r="0.5">
+                <stop stop-color="#22d3ee" stop-opacity="0.4" />
+                <stop offset="1" stop-color="#22d3ee" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <circle cx="80" cy="80" r="70" fill="url(#sbBotGlow)" />
+            <ellipse cx="80" cy="150" rx="36" ry="7" fill="#4338ca" opacity="0.25" />
+
+            <path d="M24 34l2.2 5.4 5.4 2.2-5.4 2.2L24 49.2l-2.2-5.4-5.4-2.2 5.4-2.2z" fill="#67e8f9" class="robot-spark" />
+            <path d="M138 56l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" fill="#f0abfc" class="robot-spark robot-spark-2" />
+            <path d="M126 124l1.5 3.7 3.7 1.5-3.7 1.5-1.5 3.7-1.5-3.7-3.7-1.5 3.7-1.5z" fill="#fcd34d" class="robot-spark robot-spark-3" />
+
+            <line x1="80" y1="26" x2="80" y2="38" stroke="#a5b4fc" stroke-width="3.5" stroke-linecap="round" />
+            <circle cx="80" cy="21" r="9" fill="#34d399" opacity="0.25" />
+            <circle cx="80" cy="21" r="5.5" fill="url(#sbAntenna)" class="robot-antenna" />
+
+            <rect x="31" y="54" width="9" height="24" rx="4.5" fill="url(#sbEar)" />
+            <rect x="120" y="54" width="9" height="24" rx="4.5" fill="url(#sbEar)" />
+
+            <rect x="40" y="36" width="80" height="62" rx="21" fill="url(#sbHead)" />
+            <ellipse cx="60" cy="47" rx="15" ry="6" fill="#ffffff" opacity="0.55" />
+            <rect x="50" y="46" width="60" height="38" rx="14" fill="url(#sbFace)" stroke="#4338ca" stroke-width="1.5" />
+
+            <g class="robot-eye">
+              <circle cx="68" cy="63" r="6.5" fill="#22d3ee" />
+              <circle cx="70.5" cy="60.5" r="2" fill="#ffffff" />
+            </g>
+            <g class="robot-eye">
+              <circle cx="92" cy="63" r="6.5" fill="#22d3ee" />
+              <circle cx="94.5" cy="60.5" r="2" fill="#ffffff" />
+            </g>
+            <circle cx="57" cy="74" r="3.5" fill="#f472b6" opacity="0.5" />
+            <circle cx="103" cy="74" r="3.5" fill="#f472b6" opacity="0.5" />
+            <path d="M70 73.5q10 7.5 20 0" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round" />
+
+            <rect x="71" y="96" width="18" height="9" rx="4" fill="#818cf8" />
+
+            <rect x="54" y="100" width="52" height="38" rx="14" fill="url(#sbBody)" />
+            <ellipse cx="68" cy="108" rx="8" ry="4" fill="#ffffff" opacity="0.25" />
+            <rect x="65" y="109" width="30" height="18" rx="7" fill="#0f172a" opacity="0.55" />
+            <circle cx="73" cy="118" r="2.8" fill="#22d3ee" class="robot-chest" />
+            <circle cx="80" cy="118" r="2.8" fill="#f472b6" class="robot-chest" />
+            <circle cx="87" cy="118" r="2.8" fill="#fbbf24" class="robot-chest" />
+
+            <rect x="42" y="104" width="10" height="26" rx="5" fill="url(#sbArm)" />
+            <circle cx="47" cy="133" r="5.5" fill="#a5b4fc" />
+
+            <g transform="rotate(-135 113 104)">
+              <g class="robot-wave">
+                <rect x="108" y="104" width="10" height="26" rx="5" fill="url(#sbArm)" />
+                <circle cx="113" cy="133" r="5.5" fill="#a5b4fc" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
     </nav>
 
     <div class="shrink-0 border-t border-[#93c5fd] bg-[#dbeafe] p-1">
@@ -247,3 +346,98 @@ const singleLinkGroups = computed(() => new Set(["dashboard", "monitor"]));
     </div>
   </aside>
 </template>
+
+<style scoped>
+.robot-float {
+  animation: sbRobotFloat 3.6s ease-in-out infinite;
+}
+.robot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sbRobotBlink 4.4s infinite;
+}
+.robot-antenna {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sbAntennaPulse 1.8s ease-in-out infinite;
+}
+.robot-chest {
+  animation: sbChestPulse 2.4s ease-in-out infinite;
+}
+.robot-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sbSpark 2.6s ease-in-out infinite;
+}
+.robot-spark-2 {
+  animation-delay: 0.6s;
+}
+.robot-spark-3 {
+  animation-delay: 1.2s;
+}
+.robot-wave {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: sbWave 1.8s ease-in-out infinite;
+}
+
+@keyframes sbRobotFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes sbRobotBlink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes sbAntennaPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+}
+@keyframes sbChestPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes sbSpark {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+@keyframes sbWave {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+</style>

@@ -1,10 +1,12 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { fetchDashboardInfo } from "@/services/api";
+import { fetchCompanyProfile, fetchDashboardInfo } from "@/services/api";
 
 export const useAppStore = defineStore("app", () => {
   const brandName = ref("SakibPos");
   const companyName = ref("Sakib Retail Ltd.");
+  const logoUrl = ref("");
+  const tagline = ref("");
   const branchName = ref("Main Branch");
   const userName = ref("Sakib");
   const sidebarCollapsed = ref(false);
@@ -54,6 +56,59 @@ export const useAppStore = defineStore("app", () => {
       .join("") || "SK"
   );
 
+  const displayName = computed(
+    () => brandName.value || companyName.value || "POS"
+  );
+
+  const brandInitial = computed(
+    () => (displayName.value || "P").trim().charAt(0).toUpperCase() || "P"
+  );
+
+  function applyBranding() {
+    if (typeof document === "undefined") return;
+    let link = document.getElementById("app-favicon");
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "app-favicon";
+      link.rel = "icon";
+      document.head.appendChild(link);
+    }
+    if (logoUrl.value) {
+      const url = logoUrl.value.toLowerCase();
+      link.setAttribute(
+        "type",
+        url.endsWith(".svg")
+          ? "image/svg+xml"
+          : url.endsWith(".jpg") || url.endsWith(".jpeg")
+          ? "image/jpeg"
+          : "image/png"
+      );
+      link.setAttribute("href", logoUrl.value);
+    } else {
+      link.setAttribute("type", "image/svg+xml");
+      link.setAttribute("href", "/favicon.svg");
+    }
+  }
+
+  function setBranding(data) {
+    if (!data) return;
+    if (data.company_name) companyName.value = data.company_name;
+    if (data.brand_name) brandName.value = data.brand_name;
+    else if (data.company_name) brandName.value = data.company_name;
+    if (data.logo_url !== undefined) logoUrl.value = data.logo_url || "";
+    if (data.tagline !== undefined) tagline.value = data.tagline || "";
+    applyBranding();
+  }
+
+  async function loadBranding() {
+    try {
+      const data = await fetchCompanyProfile();
+      setBranding(data);
+    } catch {
+      // Keep local defaults when backend is offline
+    }
+  }
+
   function toggleSidebar() {
     sidebarCollapsed.value = !sidebarCollapsed.value;
   }
@@ -88,6 +143,10 @@ export const useAppStore = defineStore("app", () => {
   return {
     brandName,
     companyName,
+    logoUrl,
+    tagline,
+    displayName,
+    brandInitial,
     branchName,
     userName,
     userInitials,
@@ -103,5 +162,8 @@ export const useAppStore = defineStore("app", () => {
     closeMobileSidebar,
     notifyShortcut,
     loadDashboardMetadata,
+    setBranding,
+    loadBranding,
+    applyBranding,
   };
 });

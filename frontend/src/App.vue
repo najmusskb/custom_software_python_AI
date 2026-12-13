@@ -1,5 +1,5 @@
 ﻿<script setup>
-import { computed, onMounted } from "vue";
+import { computed, onMounted, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import { useAppStore } from "@/stores/app";
 import Sidebar from "@/components/Sidebar.vue";
@@ -10,11 +10,21 @@ const route = useRoute();
 
 onMounted(() => {
   appStore.initTheme();
+  appStore.loadBranding();
 });
 
 
 const pageTitle = computed(() => route.meta.title || "Dashboard");
 const moduleName = computed(() => route.meta.module || "Workspace");
+
+watchEffect(() => {
+  const brand = appStore.displayName;
+  const page = pageTitle.value;
+  document.title =
+    page && page !== "Dashboard"
+      ? `${page} · ${brand}`
+      : `${brand} · Retail & POS Software`;
+});
 
 const today = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -60,7 +70,7 @@ const today = new Intl.DateTimeFormat("en-GB", {
         <footer class="border-t border-blue-100 bg-white/90 px-4 py-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <div class="flex items-center gap-3">
-              <span class="font-extrabold text-slate-800">Sakib<span class="text-blue-600">Pos</span></span>
+              <span class="font-extrabold text-slate-800">{{ appStore.displayName }}</span>
             </div>
             <div class="flex items-center gap-3">
               <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5">

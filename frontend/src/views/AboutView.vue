@@ -1,7 +1,7 @@
 <template>
   <section class="card">
     <h1>About</h1>
-    <p>Starter template for SakibPos using Django backend and Vue 3 frontend.</p>
+    <p>Starter template using Django backend and Vue 3 frontend.</p>
   </section>
 </template>
 
