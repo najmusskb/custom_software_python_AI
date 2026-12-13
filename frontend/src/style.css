@@ -1,0 +1,107 @@
+﻿@import "tailwindcss";
+
+:root {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #334155;
+  background: #f5f7fb;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: #fde68a;
+  color: #1e293b;
+}
+
+/* Subtle scrollbars for a desktop-app feel */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #d7dde6;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #b8c3d3;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* ================= Dark mode ================= */
+html.dark body {
+  background: #0b1220;
+  color: #cbd5e1;
+}
+
+html.dark .app-root {
+  background-color: #0b1220 !important;
+  background-image: linear-gradient(to bottom right, #0b1220, #0f172a, #111827) !important;
+}
+
+html.dark .theme-invert {
+  filter: invert(1) hue-rotate(180deg);
+  transition: filter 0.35s ease, width 0.2s ease, transform 0.2s ease;
+}
+
+/* Restore true colors for photos, art and elements that should stay dark */
+html.dark .theme-invert img,
+html.dark .theme-invert video,
+html.dark .theme-invert iframe,
+html.dark .theme-invert .keep-dark {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+html.dark *::-webkit-scrollbar-thumb {
+  background: #475569;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html.dark *::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html.dark ::selection {
+  background: #4f46e5;
+  color: #f8fafc;
+}
+
