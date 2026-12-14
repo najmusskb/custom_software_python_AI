@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { fetchCompanyProfile, fetchDashboardInfo } from "@/services/api";
+import { fetchBranches, fetchCompanyProfile, fetchDashboardInfo } from "@/services/api";
 
 export const useAppStore = defineStore("app", () => {
   const brandName = ref("SakibPos");
@@ -8,6 +8,8 @@ export const useAppStore = defineStore("app", () => {
   const logoUrl = ref("");
   const tagline = ref("");
   const branchName = ref("Main Branch");
+  const branches = ref([]);
+  const currentBranchId = ref(null);
   const userName = ref("Sakib");
   const sidebarCollapsed = ref(false);
   const mobileSidebarOpen = ref(false);
@@ -130,6 +132,42 @@ export const useAppStore = defineStore("app", () => {
     }, 1800);
   }
 
+  function setCurrentBranch(branch) {
+    if (!branch) return;
+    currentBranchId.value = branch.id;
+    branchName.value = branch.branch_name || "Main Branch";
+    try {
+      localStorage.setItem("currentBranchId", String(branch.id));
+    } catch {}
+  }
+
+  function switchBranch(id) {
+    const branch = branches.value.find((b) => String(b.id) === String(id));
+    if (branch) setCurrentBranch(branch);
+  }
+
+  async function loadBranches() {
+    try {
+      const list = await fetchBranches();
+      branches.value = Array.isArray(list) ? list : [];
+      if (branches.value.length === 0) {
+        currentBranchId.value = null;
+        return;
+      }
+      let saved = null;
+      try {
+        saved = localStorage.getItem("currentBranchId");
+      } catch {}
+      const match =
+        branches.value.find((b) => String(b.id) === String(saved)) ||
+        branches.value.find((b) => b.is_active) ||
+        branches.value[0];
+      setCurrentBranch(match);
+    } catch {
+      // keep default when backend offline
+    }
+  }
+
   async function loadDashboardMetadata() {
     try {
       const data = await fetchDashboardInfo();
@@ -148,6 +186,8 @@ export const useAppStore = defineStore("app", () => {
     displayName,
     brandInitial,
     branchName,
+    branches,
+    currentBranchId,
     userName,
     userInitials,
     sidebarCollapsed,
@@ -165,5 +205,8 @@ export const useAppStore = defineStore("app", () => {
     setBranding,
     loadBranding,
     applyBranding,
+    loadBranches,
+    setCurrentBranch,
+    switchBranch,
   };
 });

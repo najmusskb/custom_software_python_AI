@@ -4,6 +4,8 @@ import SalesEntryView from "@/views/SalesEntryView.vue";
 import ModuleView from "@/views/ModuleView.vue";
 import ModuleHomeView from "@/views/ModuleHomeView.vue";
 import CompanyProfileView from "@/views/CompanyProfileView.vue";
+import BranchEntryView from "@/views/BranchEntryView.vue";
+import CreateUserView from "@/views/CreateUserView.vue";
 import { modules as moduleGroups } from "@/data/modules";
 
 const modulePages = [
@@ -96,7 +98,6 @@ const modulePages = [
   { path: "/admin/category-entry", name: "admin-category-entry", title: "Category Entry", module: "Administration", icon: "administration", description: "Manage product categories and subcategories." },
   { path: "/admin/unit-entry", name: "admin-unit-entry", title: "Unit Entry", module: "Administration", icon: "administration", description: "Manage measurement units (pcs, kg, box, etc.)." },
   { path: "/admin/area-entry", name: "admin-area-entry", title: "Area Entry", module: "Administration", icon: "administration", description: "Define sales areas/zones for customer grouping." },
-  { path: "/admin/create-user", name: "admin-create-user", title: "Create User", module: "Administration", icon: "hr", description: "Create system users and assign roles/permissions." },
 
   // Monitor
   { path: "/monitor", name: "monitor", title: "Business Monitor", module: "Business Monitor", icon: "monitor", description: "Real-time business KPIs, branch activity, and alerts." },
@@ -132,6 +133,28 @@ const router = createRouter({
         module: "Administration",
         icon: "administration",
         description: "Business identity, logo, address, and invoice settings.",
+      },
+    },
+    {
+      path: "/admin/branch-entry",
+      name: "admin-branch-entry",
+      component: BranchEntryView,
+      meta: {
+        title: "Branch Entry",
+        module: "Administration",
+        icon: "administration",
+        description: "Create and manage business branches and locations.",
+      },
+    },
+    {
+      path: "/admin/create-user",
+      name: "admin-create-user",
+      component: CreateUserView,
+      meta: {
+        title: "Create User",
+        module: "Administration",
+        icon: "hr",
+        description: "Create system users and assign roles/permissions.",
       },
     },
     ...modulePages.map((p) => ({

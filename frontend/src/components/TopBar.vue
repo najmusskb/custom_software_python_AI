@@ -7,6 +7,44 @@ import PosIcon from "@/components/PosIcon.vue";
 const appStore = useAppStore();
 const router = useRouter();
 
+const branchNotice = ref("");
+let branchNoticeTimer = null;
+
+const confirmOpen = ref(false);
+const pendingBranch = ref(null);
+
+const currentBranch = computed(() =>
+  appStore.branches.find((b) => String(b.id) === String(appStore.currentBranchId ?? "")) || null
+);
+
+function onBranchChange(e) {
+  const nextId = e.target.value;
+  const next = appStore.branches.find((b) => String(b.id) === String(nextId));
+  e.target.value = String(appStore.currentBranchId ?? "");
+  if (!next || String(nextId) === String(appStore.currentBranchId ?? "")) return;
+  pendingBranch.value = next;
+  confirmOpen.value = true;
+}
+
+function closeBranchConfirm() {
+  confirmOpen.value = false;
+  pendingBranch.value = null;
+}
+
+function confirmBranchChange() {
+  if (!pendingBranch.value) return;
+  const nextName = pendingBranch.value.branch_name || "selected branch";
+  appStore.switchBranch(pendingBranch.value.id);
+  closeBranchConfirm();
+  branchNotice.value = `Branch switched to ${nextName}`;
+  if (branchNoticeTimer) clearTimeout(branchNoticeTimer);
+  branchNoticeTimer = setTimeout(() => { branchNotice.value = ""; }, 2600);
+}
+
+function onKeydown(e) {
+  if (e.key === "Escape" && confirmOpen.value) closeBranchConfirm();
+}
+
 const ticker = [
   "Sales", "Purchase", "Accounts", "HR & Payroll", "Reports",
   "POS Billing", "Inventory", "Stock", "Customer Ledger", "Supplier",
@@ -21,10 +59,13 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = new Date();
   }, 1000);
+  window.addEventListener("keydown", onKeydown);
 });
 
 onBeforeUnmount(() => {
   if (clockTimer) clearInterval(clockTimer);
+  if (branchNoticeTimer) clearTimeout(branchNoticeTimer);
+  window.removeEventListener("keydown", onKeydown);
 });
 
 const clock = computed(() =>
@@ -116,10 +157,29 @@ const clock = computed(() =>
           <span class="font-mono text-[12px] font-bold tabular-nums tracking-wider text-emerald-300">{{ clock }}</span>
         </div>
 
-        <div class="hidden lg:flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-800 shadow-sm">
-          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span class="font-bold max-w-[140px] truncate">{{ appStore.branchName }}</span>
+        <div class="hidden lg:flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] text-emerald-800 shadow-sm">
+          <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse"></span>
+          <svg class="h-3.5 w-3.5 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          <select
+            v-if="appStore.branches.length > 0"
+            :value="appStore.currentBranchId ?? ''"
+            @change="onBranchChange"
+            class="max-w-[160px] cursor-pointer bg-transparent pr-1 font-bold text-emerald-800 outline-none"
+            title="Switch branch"
+          >
+            <option v-for="b in appStore.branches" :key="b.id" :value="b.id">
+              {{ b.branch_name }}{{ b.branch_code ? ` (${b.branch_code})` : '' }}
+            </option>
+          </select>
+          <span v-else class="font-bold max-w-[140px] truncate">{{ appStore.branchName }}</span>
         </div>
+
+        <Transition name="fade">
+          <div v-if="branchNotice" class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 shadow-sm">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+            <span>{{ branchNotice }}</span>
+          </div>
+        </Transition>
 
         <button
           @click="router.push('/sales/pos-sale')"
@@ -145,6 +205,52 @@ const clock = computed(() =>
         </div>
       </div>
     </div>
+
+    <Teleport to="body">
+      <Transition name="fade">
+        <div v-if="confirmOpen" class="fixed inset-0 z-[1000] flex items-center justify-center p-4">
+          <div class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px]" @click="closeBranchConfirm"></div>
+          <div class="relative w-full max-w-[420px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div class="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500"></div>
+            <div class="p-5">
+              <div class="flex items-start gap-3">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 ring-1 ring-amber-200">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5l3 2"/><path d="M3 7l2-3h14l2 3"/><path d="M3 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7"/><path d="M3 7h18"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-[16px] font-extrabold tracking-tight text-slate-900">Switch branch?</p>
+                  <p class="mt-1 text-[12px] leading-relaxed text-slate-500">You are about to change the active workspace branch. Data and actions will follow the selected branch.</p>
+                </div>
+              </div>
+
+              <div class="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div class="min-w-0">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Current</p>
+                  <p class="mt-0.5 truncate text-[12px] font-bold text-slate-700">{{ currentBranch?.branch_name || appStore.branchName }}</p>
+                  <p class="truncate text-[10px] text-slate-400">{{ currentBranch?.branch_code || 'Active branch' }}</p>
+                </div>
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-400 ring-1 ring-slate-200">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-6-5 5 5-5 5"/></svg>
+                </div>
+                <div class="min-w-0 text-right">
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-emerald-500">Switch to</p>
+                  <p class="mt-0.5 truncate text-[12px] font-extrabold text-emerald-700">{{ pendingBranch?.branch_name }}</p>
+                  <p class="truncate text-[10px] text-emerald-500/80">{{ pendingBranch?.branch_code || 'Selected branch' }}</p>
+                </div>
+              </div>
+
+              <div class="mt-5 flex items-center justify-end gap-2">
+                <button type="button" @click="closeBranchConfirm" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-4 text-[12px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancel</button>
+                <button type="button" @click="confirmBranchChange" class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 px-4 text-[12px] font-bold text-white shadow-md shadow-emerald-200 hover:from-emerald-600 hover:to-teal-700 cursor-pointer">
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>
+                  Yes, Switch Branch
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </header>
 </template>
 

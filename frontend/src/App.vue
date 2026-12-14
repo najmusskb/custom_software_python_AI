@@ -11,6 +11,7 @@ const route = useRoute();
 onMounted(() => {
   appStore.initTheme();
   appStore.loadBranding();
+  appStore.loadBranches();
 });
 
 

@@ -230,6 +230,7 @@ export const navGroups = [
       { label: "Unit Entry", to: "/admin/unit-entry", icon: "administration" },
       { label: "Area Entry", to: "/admin/area-entry", icon: "administration" },
       { label: "Create User", to: "/admin/create-user", icon: "hr" },
+      { label: "Branch Entry", to: "/admin/branch-entry", icon: "administration" },
       { label: "Company Profile", to: "/admin/company-profile", icon: "administration" },
     ],
   },
