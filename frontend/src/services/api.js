@@ -43,6 +43,26 @@ export async function deleteBranch(id) {
   await api.delete(`/branches/${id}/`);
 }
 
+export async function fetchNameEntries(resource, branchId) {
+  const params = branchId ? { branch: branchId } : {};
+  const { data } = await api.get(`/${resource}/`, { params });
+  return data;
+}
+
+export async function createNameEntry(resource, payload) {
+  const { data } = await api.post(`/${resource}/`, payload);
+  return data;
+}
+
+export async function updateNameEntry(resource, id, payload) {
+  const { data } = await api.put(`/${resource}/${id}/`, payload);
+  return data;
+}
+
+export async function deleteNameEntry(resource, id) {
+  await api.delete(`/${resource}/${id}/`);
+}
+
 export default api;
 
 export async function fetchUsers() {
@@ -61,5 +81,37 @@ export async function updateUser(id, payload) {
 }
 
 export async function deleteUser(id) {
-  await api.delete(/users//);
+  await api.delete(`/users/${id}/`);
+}
+
+export async function login(payload) {
+  const { data } = await api.post("/login/", payload);
+  return data;
+}
+
+export async function fetchParties(resource, branchId) {
+  const params = branchId ? { branch: branchId } : {};
+  const { data } = await api.get(`/${resource}/`, { params });
+  return data;
+}
+
+export async function fetchPartyNextCode(resource, branchId) {
+  const { data } = await api.get(`/${resource}/next-code/`, {
+    params: branchId ? { branch: branchId } : {},
+  });
+  return data.code;
+}
+
+export async function createParty(resource, payload) {
+  const { data } = await api.post(`/${resource}/`, payload);
+  return data;
+}
+
+export async function updateParty(resource, id, payload) {
+  const { data } = await api.put(`/${resource}/${id}/`, payload);
+  return data;
+}
+
+export async function deleteParty(resource, id) {
+  await api.delete(`/${resource}/${id}/`);
 }

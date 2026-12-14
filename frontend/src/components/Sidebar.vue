@@ -1,12 +1,15 @@
 ﻿<script setup>
 import { computed, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useAppStore } from "@/stores/app";
+import { useAuthStore } from "@/stores/auth";
 import PosIcon from "@/components/PosIcon.vue";
 import { navGroups } from "@/data/navigation.js";
 
 const appStore = useAppStore();
+const auth = useAuthStore();
 const route = useRoute();
+const router = useRouter();
 
 const quickLinks = [
   { label: "POS", to: "/sales/pos-sale", icon: "sales", cls: "text-white bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-400/50 shadow-sm shadow-emerald-200 hover:from-emerald-600 hover:to-teal-700" },
@@ -47,10 +50,8 @@ function handleGroupClick(group) {
   toggleGroup(group.id);
 }
 function handleLogout() {
-  try {
-    ["token", "access", "refresh", "auth_token", "user"].forEach((k) => localStorage.removeItem(k));
-  } catch {}
-  window.location.href = "/";
+  auth.logout();
+  router.push("/login");
 }
 const singleLinkGroups = computed(() => new Set(["dashboard", "monitor"]));
 </script>
@@ -285,10 +286,11 @@ const singleLinkGroups = computed(() => new Set(["dashboard", "monitor"]));
       <div v-if="!appStore.sidebarCollapsed" class="rounded-xl border border-[#93c5fd] bg-gradient-to-br from-[#eff6ff] via-white to-[#dbeafe] p-1.5 shadow-sm">
         <div class="flex items-center gap-2 px-0.5">
           <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-[11px] font-extrabold shadow-md shadow-blue-300/50 ring-2 ring-white">
-            {{ appStore.userInitials }}
+            {{ auth.initials }}
           </div>
           <div class="min-w-0 flex-1">
-            <p class="text-[12px] font-extrabold text-slate-900 truncate leading-tight">{{ appStore.userName }}</p>
+            <p class="text-[12px] font-extrabold text-slate-900 truncate leading-tight">{{ auth.displayName }}</p>
+            <p class="text-[9px] font-bold text-blue-600 mt-0.5">{{ auth.roleLabel }}</p>
           </div>
           <span class="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Online
@@ -329,8 +331,8 @@ const singleLinkGroups = computed(() => new Set(["dashboard", "monitor"]));
       </div>
 
       <div v-else class="flex flex-col items-center gap-1 py-1">
-        <div class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-[10px] font-bold shadow-sm" :title="appStore.userName">
-          {{ appStore.userInitials }}
+        <div class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-[10px] font-bold shadow-sm" :title="auth.displayName">
+          {{ auth.initials }}
         </div>
         <button
           type="button"

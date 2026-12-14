@@ -1,19 +1,25 @@
 ﻿<script setup>
-import { computed, onMounted, watchEffect } from "vue";
+import { computed, onMounted, watch, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import { useAppStore } from "@/stores/app";
+import { useAuthStore } from "@/stores/auth";
 import Sidebar from "@/components/Sidebar.vue";
 import TopBar from "@/components/TopBar.vue";
 
 const appStore = useAppStore();
+const auth = useAuthStore();
 const route = useRoute();
 
-onMounted(() => {
+const isPublic = computed(() => !!route.meta.public);
+
+function hydrate() {
   appStore.initTheme();
   appStore.loadBranding();
-  appStore.loadBranches();
-});
+  if (auth.isLoggedIn) appStore.loadBranches();
+}
 
+onMounted(hydrate);
+watch(() => auth.isLoggedIn, (v) => { if (v) appStore.loadBranches(); });
 
 const pageTitle = computed(() => route.meta.title || "Dashboard");
 const moduleName = computed(() => route.meta.module || "Workspace");
@@ -36,7 +42,11 @@ const today = new Intl.DateTimeFormat("en-GB", {
 </script>
 
 <template>
-  <div class="app-root min-h-screen bg-gradient-to-br from-[#eef4ff] via-[#f7faff] to-[#f3f0ff] text-slate-700">
+  <RouterView v-if="isPublic" v-slot="{ Component, route: r }">
+    <component :is="Component" :key="r.fullPath" />
+  </RouterView>
+
+  <div v-else class="app-root min-h-screen bg-gradient-to-br from-[#eef4ff] via-[#f7faff] to-[#f3f0ff] text-slate-700">
     <TopBar />
 
     <div class="flex min-w-0">

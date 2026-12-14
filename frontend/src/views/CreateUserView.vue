@@ -7,6 +7,7 @@ import { useAppStore } from "@/stores/app";
 const appStore = useAppStore();
 
 const userTypes = [
+  { value: "super_admin", label: "Super Admin" },
   { value: "admin", label: "Admin" },
   { value: "entry_user", label: "Entry User" },
   { value: "user", label: "User" },
@@ -72,6 +73,7 @@ const isEditing = computed(() => editingId.value !== null);
 const isSuccess = computed(() => toast.type === "success");
 const activeCount = computed(() => users.value.filter((u) => u.is_active).length);
 const typeLabel = (v) => userTypes.find((t) => t.value === v)?.label || v || "-";
+const isProtected = (row) => row?.user_type === "super_admin";
 const branchLabel = (v) => branches.value.find((b) => String(b.id) === String(v))?.branch_name || "-";
 const initials = computed(() => {
   const name = (form.full_name || "User").trim();
@@ -104,6 +106,7 @@ async function load() {
 }
 
 function editRow(row) {
+  if (isProtected(row)) return;
   editingId.value = row.id;
   Object.keys(emptyForm()).forEach((k) => { form[k] = row[k] ?? emptyForm()[k]; });
   form.branch = row.branch ?? "";
@@ -113,6 +116,7 @@ function editRow(row) {
 }
 
 function openAccess(row) {
+  if (isProtected(row)) return;
   accessTarget.value = row;
   form.access_permissions = normalizeAccess(row.access_permissions);
   accessOpen.value = true;
@@ -122,7 +126,7 @@ async function saveAccess() {
   if (!accessTarget.value) { accessOpen.value = false; return; }
   try {
     await updateUser(accessTarget.value.id, { access_permissions: { ...form.access_permissions } });
-    showToast("success", "Access updated", Permissions saved for .);
+    showToast("success", "Access updated", `Permissions saved for ${accessTarget.value.username}.`);
     accessOpen.value = false;
     await load();
   } catch {
@@ -158,7 +162,8 @@ async function save() {
 }
 
 async function removeRow(row) {
-  if (!confirm(Delete user ""?)) return;
+  if (isProtected(row)) return;
+  if (!confirm(`Delete user "${row.username}"?`)) return;
   try {
     await deleteUser(row.id);
     if (editingId.value === row.id) resetForm();
@@ -284,7 +289,7 @@ onMounted(load);
               <td class="border border-slate-300 px-2 py-[2px] font-semibold text-slate-700 whitespace-nowrap">{{ row.username }}</td>
               <td class="border border-slate-300 px-2 py-[2px] text-slate-600 whitespace-nowrap">
                 <span class="inline-flex items-center rounded px-1.5 py-[1px] text-[9px] font-bold leading-none"
-                  :class="row.user_type === 'admin' ? 'bg-indigo-100 text-indigo-700' : row.user_type === 'entry_user' ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-600'">
+                  :class="row.user_type === 'super_admin' || row.user_type === 'admin' ? 'bg-indigo-100 text-indigo-700' : row.user_type === 'entry_user' ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-600'">
                   {{ typeLabel(row.user_type) }}
                 </span>
               </td>
@@ -297,19 +302,25 @@ onMounted(load);
               </td>
               <td class="border border-slate-300 px-2 py-[2px]">
                 <div class="flex items-center justify-end gap-1">
-                  <button type="button" @click="openAccess(row)" title="Access" aria-label="Access"
-                    class="inline-flex h-6 items-center gap-1 rounded border border-violet-200 bg-violet-50 px-1.5 text-[9px] font-bold text-violet-700 shadow-sm transition-colors hover:bg-violet-600 hover:border-violet-600 hover:text-white cursor-pointer">
-                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 1 1 8 0v3"/></svg>
-                    Access
-                  </button>
-                  <button type="button" @click="editRow(row)" title="Edit" aria-label="Edit"
-                    class="inline-flex h-6 w-6 items-center justify-center rounded border border-blue-200 bg-blue-50 text-blue-600 shadow-sm transition-colors hover:bg-blue-600 hover:border-blue-600 hover:text-white cursor-pointer">
-                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                  </button>
-                  <button type="button" @click="removeRow(row)" title="Delete" aria-label="Delete"
-                    class="inline-flex h-6 w-6 items-center justify-center rounded border border-rose-200 bg-rose-50 text-rose-600 transition-colors hover:bg-rose-600 hover:text-white cursor-pointer">
-                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/><path d="M10 11v5M14 11v5"/></svg>
-                  </button>
+                  <template v-if="!isProtected(row)">
+                    <button type="button" @click="openAccess(row)" title="Access" aria-label="Access"
+                      class="inline-flex h-6 items-center gap-1 rounded border border-violet-200 bg-violet-50 px-1.5 text-[9px] font-bold text-violet-700 shadow-sm transition-colors hover:bg-violet-600 hover:border-violet-600 hover:text-white cursor-pointer">
+                      <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 1 1 8 0v3"/></svg>
+                      Access
+                    </button>
+                    <button type="button" @click="editRow(row)" title="Edit" aria-label="Edit"
+                      class="inline-flex h-6 w-6 items-center justify-center rounded border border-blue-200 bg-blue-50 text-blue-600 shadow-sm transition-colors hover:bg-blue-600 hover:border-blue-600 hover:text-white cursor-pointer">
+                      <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <button type="button" @click="removeRow(row)" title="Delete" aria-label="Delete"
+                      class="inline-flex h-6 w-6 items-center justify-center rounded border border-rose-200 bg-rose-50 text-rose-600 transition-colors hover:bg-rose-600 hover:text-white cursor-pointer">
+                      <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/><path d="M10 11v5M14 11v5"/></svg>
+                    </button>
+                  </template>
+                  <span v-else class="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700">
+                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 1 1 8 0v3"/></svg>
+                    Protected
+                  </span>
                 </div>
               </td>
             </tr>

@@ -58,7 +58,7 @@ class CompanyProfile(models.Model):
 
     # Finance & banking
     currency_code = models.CharField(max_length=10, blank=True, default="BDT")
-    currency_symbol = models.CharField(max_length=10, blank=True, default="�3")
+    currency_symbol = models.CharField(max_length=10, blank=True, default="৳")
     fiscal_year_start = models.CharField(
         max_length=5, blank=True, default="07-01", help_text="Format MM-DD"
     )
@@ -134,6 +134,7 @@ class Branch(models.Model):
 
 class UserAccount(models.Model):
     USER_TYPE_CHOICES = [
+        ("super_admin", "Super Admin"),
         ("admin", "Admin"),
         ("entry_user", "Entry User"),
         ("user", "User"),
@@ -162,3 +163,133 @@ class UserAccount(models.Model):
 
     def __str__(self):
         return f"{self.username} ({self.user_type})"
+
+
+class BranchScopedNameItem(models.Model):
+    branch = models.ForeignKey(
+        Branch, on_delete=models.CASCADE, related_name="%(class)s_items"
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class Category(BranchScopedNameItem):
+    category_name = models.CharField(max_length=120)
+
+    class Meta:
+        db_table = "tbl_category"
+        ordering = ["category_name"]
+        verbose_name = "Category"
+        verbose_name_plural = "Categories"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["branch", "category_name"], name="uniq_category_branch_name"
+            )
+        ]
+
+    def __str__(self):
+        return self.category_name
+
+
+class Unit(BranchScopedNameItem):
+    unit_name = models.CharField(max_length=120)
+
+    class Meta:
+        db_table = "tbl_unit"
+        ordering = ["unit_name"]
+        verbose_name = "Unit"
+        verbose_name_plural = "Units"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["branch", "unit_name"], name="uniq_unit_branch_name"
+            )
+        ]
+
+    def __str__(self):
+        return self.unit_name
+
+
+class Area(BranchScopedNameItem):
+    area_name = models.CharField(max_length=120)
+
+    class Meta:
+        db_table = "tbl_area"
+        ordering = ["area_name"]
+        verbose_name = "Area"
+        verbose_name_plural = "Areas"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["branch", "area_name"], name="uniq_area_branch_name"
+            )
+        ]
+
+    def __str__(self):
+        return self.area_name
+
+
+class Party(BranchScopedNameItem):
+    area = models.ForeignKey(
+        Area,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="%(class)s_parties",
+    )
+    owner_name = models.CharField(max_length=150, blank=True)
+    address = models.TextField(blank=True)
+    phone = models.CharField(max_length=50, blank=True)
+    mobile = models.CharField(max_length=50, blank=True)
+    contact_person = models.CharField(max_length=150, blank=True)
+    email = models.EmailField(blank=True)
+    previous_due = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+
+    class Meta:
+        abstract = True
+
+
+class Supplier(Party):
+    supplier_code = models.CharField(max_length=30)
+    supplier_name = models.CharField(max_length=150)
+
+    class Meta:
+        db_table = "tbl_supplier"
+        ordering = ["supplier_name"]
+        verbose_name = "Supplier"
+        verbose_name_plural = "Suppliers"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["branch", "supplier_code"], name="uniq_supplier_branch_code"
+            ),
+            models.UniqueConstraint(
+                fields=["branch", "supplier_name"], name="uniq_supplier_branch_name"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.supplier_code} - {self.supplier_name}"
+
+
+class Customer(Party):
+    customer_code = models.CharField(max_length=30)
+    customer_name = models.CharField(max_length=150)
+
+    class Meta:
+        db_table = "tbl_customer"
+        ordering = ["customer_name"]
+        verbose_name = "Customer"
+        verbose_name_plural = "Customers"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["branch", "customer_code"], name="uniq_customer_branch_code"
+            ),
+            models.UniqueConstraint(
+                fields=["branch", "customer_name"], name="uniq_customer_branch_name"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.customer_code} - {self.customer_name}"

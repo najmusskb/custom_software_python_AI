@@ -2,9 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAppStore } from "@/stores/app";
+import { useAuthStore } from "@/stores/auth";
 import PosIcon from "@/components/PosIcon.vue";
 
 const appStore = useAppStore();
+const auth = useAuthStore();
 const router = useRouter();
 
 const branchNotice = ref("");
@@ -196,12 +198,16 @@ const clock = computed(() =>
 
         <div class="flex items-center gap-2 pl-1 sm:pl-2 sm:border-l sm:border-blue-200">
           <div class="hidden md:block text-right leading-none">
-            <p class="text-[11px] font-extrabold text-slate-800">{{ appStore.userName }}</p>
-            <p class="text-[9px] font-bold text-blue-600 mt-0.5">Administrator</p>
+            <p class="text-[11px] font-extrabold text-slate-800">{{ auth.displayName }}</p>
+            <p class="text-[9px] font-bold text-blue-600 mt-0.5">{{ auth.roleLabel }}</p>
           </div>
           <div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-[10px] font-extrabold text-white ring-2 ring-blue-200 shadow-md shadow-blue-200">
-            {{ appStore.userInitials }}
+            {{ auth.initials }}
           </div>
+          <button type="button" @click="auth.logout(); router.push('/login')" title="Logout" aria-label="Logout"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition-all hover:bg-rose-600 hover:text-white cursor-pointer shadow-sm">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></svg>
+          </button>
         </div>
       </div>
     </div>

@@ -6,6 +6,10 @@ import ModuleHomeView from "@/views/ModuleHomeView.vue";
 import CompanyProfileView from "@/views/CompanyProfileView.vue";
 import BranchEntryView from "@/views/BranchEntryView.vue";
 import CreateUserView from "@/views/CreateUserView.vue";
+import LoginView from "@/views/LoginView.vue";
+import NameEntryView from "@/views/NameEntryView.vue";
+import PartyEntryView from "@/views/PartyEntryView.vue";
+import { useAuthStore } from "@/stores/auth";
 import { modules as moduleGroups } from "@/data/modules";
 
 const modulePages = [
@@ -93,11 +97,6 @@ const modulePages = [
   { path: "/admin/product-ledger", name: "admin-product-ledger", title: "Product Ledger", module: "Administration", icon: "reports", description: "Item-wise stock movement ledger." },
   { path: "/admin/damage-entry", name: "admin-damage-entry", title: "Damage Entry", module: "Administration", icon: "billing", description: "Record damaged or lost stock adjustments." },
   { path: "/admin/damage-list", name: "admin-damage-list", title: "Damage List", module: "Administration", icon: "reports", description: "History of damage and wastage entries." },
-  { path: "/admin/customer-entry", name: "admin-customer-entry", title: "Customer Entry", module: "Administration", icon: "hr", description: "Create and update customer profiles." },
-  { path: "/admin/supplier-entry", name: "admin-supplier-entry", title: "Supplier Entry", module: "Administration", icon: "hr", description: "Create and update supplier profiles." },
-  { path: "/admin/category-entry", name: "admin-category-entry", title: "Category Entry", module: "Administration", icon: "administration", description: "Manage product categories and subcategories." },
-  { path: "/admin/unit-entry", name: "admin-unit-entry", title: "Unit Entry", module: "Administration", icon: "administration", description: "Manage measurement units (pcs, kg, box, etc.)." },
-  { path: "/admin/area-entry", name: "admin-area-entry", title: "Area Entry", module: "Administration", icon: "administration", description: "Define sales areas/zones for customer grouping." },
 
   // Monitor
   { path: "/monitor", name: "monitor", title: "Business Monitor", module: "Business Monitor", icon: "monitor", description: "Real-time business KPIs, branch activity, and alerts." },
@@ -106,6 +105,12 @@ const modulePages = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    {
+      path: "/login",
+      name: "login",
+      component: LoginView,
+      meta: { title: "Login", public: true },
+    },
     {
       path: "/",
       name: "dashboard",
@@ -157,6 +162,66 @@ const router = createRouter({
         description: "Create system users and assign roles/permissions.",
       },
     },
+    {
+      path: "/admin/category-entry",
+      name: "admin-category-entry",
+      component: NameEntryView,
+      meta: {
+        title: "Category Entry",
+        module: "Administration",
+        icon: "administration",
+        description: "Manage branch-wise product categories.",
+        resource: "categories",
+      },
+    },
+    {
+      path: "/admin/unit-entry",
+      name: "admin-unit-entry",
+      component: NameEntryView,
+      meta: {
+        title: "Unit Entry",
+        module: "Administration",
+        icon: "administration",
+        description: "Manage branch-wise measurement units.",
+        resource: "units",
+      },
+    },
+    {
+      path: "/admin/area-entry",
+      name: "admin-area-entry",
+      component: NameEntryView,
+      meta: {
+        title: "Area Entry",
+        module: "Administration",
+        icon: "administration",
+        description: "Manage branch-wise sales areas.",
+        resource: "areas",
+      },
+    },
+    {
+      path: "/admin/customer-entry",
+      name: "admin-customer-entry",
+      component: PartyEntryView,
+      meta: {
+        title: "Customer Entry",
+        module: "Administration",
+        icon: "hr",
+        description: "Create and update branch-wise customer profiles.",
+        resource: "customers",
+      },
+    },
+    {
+      path: "/admin/supplier-entry",
+      name: "admin-supplier-entry",
+      component: PartyEntryView,
+      meta: {
+        title: "Supplier Entry",
+        module: "Administration",
+        icon: "hr",
+        description: "Create and update branch-wise supplier profiles.",
+        resource: "suppliers",
+      },
+    },
     ...modulePages.map((p) => ({
       path: p.path,
       name: p.name,
@@ -173,6 +238,18 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0 };
   },
+});
+
+router.beforeEach((to) => {
+  const auth = useAuthStore();
+  if (to.meta.public) {
+    if (auth.isLoggedIn && to.name === "login") return { name: "dashboard" };
+    return true;
+  }
+  if (!auth.isLoggedIn) {
+    return { name: "login", query: { redirect: to.fullPath } };
+  }
+  return true;
 });
 
 export default router;
