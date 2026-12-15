@@ -12,6 +12,9 @@ from .views import (
     CustomerListCreateView,
     CustomerNextCodeView,
     LoginView,
+    ProductDetailView,
+    ProductListCreateView,
+    ProductNextCodeView,
     SupplierDetailView,
     SupplierListCreateView,
     SupplierNextCodeView,
@@ -43,5 +46,8 @@ urlpatterns = [
     path("customers/", CustomerListCreateView.as_view(), name="api-customers"),
     path("customers/<int:pk>/", CustomerDetailView.as_view(), name="api-customer-detail"),
     path("customers/next-code/", CustomerNextCodeView.as_view(), name="api-customer-next-code"),
+    path("products/", ProductListCreateView.as_view(), name="api-products"),
+    path("products/next-code/", ProductNextCodeView.as_view(), name="api-product-next-code"),
+    path("products/<int:pk>/", ProductDetailView.as_view(), name="api-product-detail"),
     path("login/", LoginView.as_view(), name="api-login"),
 ]

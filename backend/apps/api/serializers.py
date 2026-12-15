@@ -7,6 +7,7 @@ from .models import (
     Category,
     CompanyProfile,
     Customer,
+    Product,
     Supplier,
     Unit,
     UserAccount,
@@ -149,6 +150,98 @@ class AreaSerializer(BranchScopedNameSerializerMixin, serializers.ModelSerialize
         ]
 
     name_field = "area_name"
+
+
+class ProductSerializer(serializers.ModelSerializer):
+    branch_name = serializers.CharField(source="branch.branch_name", read_only=True)
+    category_name = serializers.CharField(source="category.category_name", read_only=True)
+    unit_name = serializers.CharField(source="unit.unit_name", read_only=True)
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = [
+            "id",
+            "branch",
+            "branch_name",
+            "product_code",
+            "category",
+            "category_name",
+            "product_name",
+            "unit",
+            "unit_name",
+            "vat_percent",
+            "reorder_level",
+            "purchase_rate",
+            "sale_rate",
+            "wholesale_rate",
+            "is_service",
+            "is_serial",
+            "is_active",
+            "image",
+            "image_url",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_image_url(self, obj):
+        if not obj.image:
+            return None
+        request = self.context.get("request")
+        url = obj.image.url
+        return request.build_absolute_uri(url) if request else url
+
+    def validate(self, attrs):
+        instance = self.instance
+        branch = attrs.get("branch") or (instance.branch if instance else None)
+        category = attrs.get("category") or (instance.category if instance else None)
+        unit = attrs.get("unit") or (instance.unit if instance else None)
+
+        if category and branch and category.branch_id != branch.id:
+            raise serializers.ValidationError(
+                {"category": "Selected category does not belong to this branch."}
+            )
+        if unit and branch and unit.branch_id != branch.id:
+            raise serializers.ValidationError(
+                {"unit": "Selected unit does not belong to this branch."}
+            )
+
+        code = attrs.get("product_code")
+        if code is not None:
+            code = str(code).strip().upper()
+            attrs["product_code"] = code
+            if branch and code:
+                qs = Product.objects.filter(branch=branch, product_code__iexact=code)
+                if instance is not None:
+                    qs = qs.exclude(pk=instance.pk)
+                if qs.exists():
+                    raise serializers.ValidationError(
+                        {"product_code": "This product code already exists in this branch."}
+                    )
+
+        name = attrs.get("product_name")
+        if name is not None:
+            attrs["product_name"] = str(name).strip()
+
+        return attrs
+
+    @staticmethod
+    def _code_number(code):
+        digits = "".join(ch for ch in (code or "") if ch.isdigit())
+        return int(digits) if digits.isdigit() else 0
+
+    def create(self, validated_data):
+        validated_data["code_number"] = self._code_number(
+            validated_data.get("product_code")
+        )
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if "product_code" in validated_data:
+            validated_data["code_number"] = self._code_number(
+                validated_data["product_code"]
+            )
+        return super().update(instance, validated_data)
 
 
 class PartySerializerMixin:

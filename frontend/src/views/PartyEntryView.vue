@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import PosIcon from "@/components/PosIcon.vue";
 import {
@@ -56,6 +56,11 @@ const emptyForm = () => ({
 const form = reactive(emptyForm());
 const rows = ref([]);
 const areas = ref([]);
+const areaSearch = ref("");
+const areaOpen = ref(false);
+const areaHighlight = ref(0);
+const areaWrapper = ref(null);
+const areaInput = ref(null);
 const editingId = ref(null);
 const loading = ref(false);
 const saving = ref(false);
@@ -74,6 +79,17 @@ const initials = computed(() => {
     .map((part) => part[0]?.toUpperCase())
     .join("") || config.value.singular.slice(0, 2).toUpperCase();
 });
+const selectedAreaName = computed(() => {
+  const selected = areas.value.find((area) => String(area.id) === String(form.area));
+  return selected?.area_name || "";
+});
+const filteredAreas = computed(() => {
+  const query = areaSearch.value.trim().toLowerCase();
+  if (!query) return areas.value;
+  return areas.value.filter((area) =>
+    String(area.area_name || "").toLowerCase().includes(query)
+  );
+});
 
 function showToast(type, title, message) {
   toast.type = type;
@@ -84,8 +100,97 @@ function showToast(type, title, message) {
   toastTimer = setTimeout(() => { toast.show = false; }, 2800);
 }
 
+function syncAreaSearch() {
+  areaSearch.value = selectedAreaName.value;
+  areaHighlight.value = 0;
+}
+
+function openAreaSelect() {
+  areaOpen.value = true;
+  const selectedIndex = filteredAreas.value.findIndex(
+    (area) => String(area.id) === String(form.area)
+  );
+  areaHighlight.value = selectedIndex >= 0 ? selectedIndex : 0;
+}
+
+function closeAreaSelect() {
+  areaOpen.value = false;
+  syncAreaSearch();
+}
+
+function toggleAreaSelect() {
+  if (areaOpen.value) {
+    closeAreaSelect();
+  } else {
+    openAreaSelect();
+    areaInput.value?.focus();
+  }
+}
+
+function selectArea(area) {
+  form.area = area.id;
+  areaSearch.value = area.area_name || "";
+  areaOpen.value = false;
+}
+
+function clearAreaSearch() {
+  form.area = "";
+  areaSearch.value = "";
+  areaHighlight.value = 0;
+  areaOpen.value = true;
+  areaInput.value?.focus();
+}
+
+function handleAreaInput() {
+  areaOpen.value = true;
+  areaHighlight.value = 0;
+}
+
+function handleAreaKeydown(event) {
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    if (!areaOpen.value) {
+      openAreaSelect();
+      return;
+    }
+    if (filteredAreas.value.length) {
+      areaHighlight.value = (areaHighlight.value + 1) % filteredAreas.value.length;
+    }
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    if (!areaOpen.value) {
+      openAreaSelect();
+      return;
+    }
+    if (filteredAreas.value.length) {
+      areaHighlight.value =
+        (areaHighlight.value - 1 + filteredAreas.value.length) % filteredAreas.value.length;
+    }
+  } else if (event.key === "Enter") {
+    if (areaOpen.value) {
+      event.preventDefault();
+      const area = filteredAreas.value[areaHighlight.value];
+      if (area) selectArea(area);
+    }
+  } else if (event.key === "Escape") {
+    if (areaOpen.value) {
+      event.preventDefault();
+      closeAreaSelect();
+    }
+  } else if (event.key === "Tab" && areaOpen.value) {
+    closeAreaSelect();
+  }
+}
+
+function handleAreaDocumentMousedown(event) {
+  if (areaOpen.value && areaWrapper.value && !areaWrapper.value.contains(event.target)) {
+    closeAreaSelect();
+  }
+}
+
 async function resetForm(fetchCode = true) {
   Object.assign(form, emptyForm());
+  closeAreaSelect();
   editingId.value = null;
   error.value = "";
   if (fetchCode && branchId.value) {
@@ -192,15 +297,25 @@ async function removeRow(row) {
   }
 }
 
+watch([areas, () => form.area], () => {
+  if (!areaOpen.value) syncAreaSearch();
+});
+
 watch([() => route.meta.resource, branchId], async () => {
   await resetForm();
   await load();
 });
 
 onMounted(async () => {
+  document.addEventListener("mousedown", handleAreaDocumentMousedown);
   if (!appStore.branches.length) await appStore.loadBranches();
   await resetForm();
   await load();
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("mousedown", handleAreaDocumentMousedown);
+  if (toastTimer) clearTimeout(toastTimer);
 });
 </script>
 
@@ -274,10 +389,58 @@ onMounted(async () => {
         </div>
         <div class="flex items-center gap-2">
           <label class="w-[92px] shrink-0 text-right text-[10.5px] font-bold text-blue-800">Select Area</label>
-          <select v-model="form.area" class="h-7 w-full rounded-[3px] border border-slate-400 bg-white px-2 text-[12px] outline-none focus:border-blue-700">
-            <option value="">Select area</option>
-            <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.area_name }}</option>
-          </select>
+          <div ref="areaWrapper" class="relative flex-1">
+            <input
+              ref="areaInput"
+              v-model="areaSearch"
+              type="text"
+              placeholder="Search area"
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="area-options"
+              :aria-expanded="areaOpen"
+              class="h-7 w-full rounded-[3px] border border-slate-400 bg-white px-2 pr-11 text-[12px] outline-none focus:border-blue-700"
+              @focus="openAreaSelect"
+              @click="openAreaSelect"
+              @input="handleAreaInput"
+              @keydown="handleAreaKeydown"
+            />
+            <button
+              v-if="areaSearch || form.area"
+              type="button"
+              tabindex="-1"
+              title="Clear area"
+              class="absolute right-6 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+              @mousedown.prevent="clearAreaSearch"
+            >
+              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+            <button
+              type="button"
+              tabindex="-1"
+              class="absolute right-1 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-500 hover:bg-slate-100 cursor-pointer"
+              @click="toggleAreaSelect"
+            >
+              <svg class="h-3 w-3 transition-transform" :class="areaOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div v-if="areaOpen" id="area-options" role="listbox" class="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-auto rounded-[3px] border border-slate-300 bg-white shadow-lg">
+              <button
+                v-for="(area, index) in filteredAreas"
+                :key="area.id"
+                type="button"
+                role="option"
+                :aria-selected="String(area.id) === String(form.area)"
+                class="flex w-full items-center px-2 py-1.5 text-left text-[12px] cursor-pointer"
+                :class="index === areaHighlight ? 'bg-blue-50 text-blue-800' : 'text-slate-700 hover:bg-slate-50'"
+                @mousedown.prevent="selectArea(area)"
+                @mouseenter="areaHighlight = index"
+              >
+                {{ area.area_name }}
+              </button>
+              <div v-if="!filteredAreas.length" class="px-2 py-2 text-[11px] text-slate-400">No area found</div>
+            </div>
+          </div>
         </div>
         <div class="flex items-center gap-2">
           <label class="w-[92px] shrink-0 text-right text-[10.5px] font-bold text-blue-800">Phone</label>

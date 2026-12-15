@@ -1,6 +1,8 @@
 from django.contrib.auth.hashers import check_password
+from django.db.models import Max, Q
 from rest_framework import status
 from rest_framework.decorators import api_view
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -11,6 +13,7 @@ from .models import (
     Category,
     CompanyProfile,
     Customer,
+    Product,
     Supplier,
     Unit,
     UserAccount,
@@ -21,6 +24,7 @@ from .serializers import (
     CategorySerializer,
     CompanyProfileSerializer,
     CustomerSerializer,
+    ProductSerializer,
     SupplierSerializer,
     UnitSerializer,
     UserAccountSerializer,
@@ -379,6 +383,143 @@ class CustomerNextCodeView(PartyNextCodeView):
     model = Customer
     code_field = "customer_code"
     prefix = "C"
+
+
+PRODUCT_CODE_START = 0
+
+
+class ProductPaginator(PageNumberPagination):
+    page_size = 25
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
+def _next_product_code(branch_id):
+    highest = (
+        Product.objects.filter(branch_id=branch_id)
+        .aggregate(Max("code_number"))["code_number__max"]
+        or PRODUCT_CODE_START
+    )
+    return f"P{highest + 1:04d}"
+
+
+class ProductNextCodeView(APIView):
+    def get(self, request):
+        branch_id = request.query_params.get("branch") or request.query_params.get("branch_id")
+        if not branch_id or not str(branch_id).isdigit():
+            return Response(
+                {"detail": "A valid branch is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({"code": _next_product_code(branch_id)})
+
+
+class ProductListCreateView(APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    paginator = ProductPaginator()
+
+    def get(self, request):
+        branch_id = request.query_params.get("branch") or request.query_params.get("branch_id")
+        if not branch_id or not str(branch_id).isdigit():
+            return Response(
+                {"detail": "A valid branch is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        qs = Product.objects.select_related("branch", "category", "unit").filter(
+            branch_id=branch_id
+        )
+
+        query = (
+            request.query_params.get("q") or request.query_params.get("search") or ""
+        ).strip()
+        if query:
+            qs = qs.filter(
+                Q(product_code__istartswith=query) | Q(product_name__istartswith=query)
+            )
+
+        category_id = request.query_params.get("category")
+        if category_id:
+            if str(category_id).isdigit():
+                qs = qs.filter(category_id=category_id)
+            else:
+                qs = qs.none()
+
+        is_active = request.query_params.get("is_active")
+        if is_active not in (None, "", "all"):
+            qs = qs.filter(is_active=str(is_active).lower() in ("1", "true", "yes"))
+
+        is_serial = request.query_params.get("is_serial")
+        if is_serial not in (None, "", "all"):
+            qs = qs.filter(is_serial=str(is_serial).lower() in ("1", "true", "yes"))
+
+        ordering = request.query_params.get("ordering") or "product_name"
+        ordering_map = {
+            "product_name": "product_name",
+            "-product_name": "-product_name",
+            "product_code": "product_code",
+            "-product_code": "-product_code",
+            "created_at": "created_at",
+            "-created_at": "-created_at",
+            "sale_rate": "sale_rate",
+            "-sale_rate": "-sale_rate",
+        }
+        qs = qs.order_by(ordering_map.get(ordering, "product_name"))
+
+        page = self.paginator.paginate_queryset(qs, request, view=self)
+        serializer = ProductSerializer(page, many=True, context={"request": request})
+        return self.paginator.get_paginated_response(serializer.data)
+
+    def post(self, request):
+        data = request.data.copy()
+        if not str(data.get("product_code") or "").strip():
+            branch_id = data.get("branch") or request.query_params.get("branch")
+            if branch_id and str(branch_id).isdigit():
+                data["product_code"] = _next_product_code(branch_id)
+        serializer = ProductSerializer(data=data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ProductDetailView(APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_object(self, pk):
+        try:
+            return Product.objects.select_related("branch", "category", "unit").get(pk=pk)
+        except Product.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        product = self.get_object(pk)
+        if not product:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(ProductSerializer(product, context={"request": request}).data)
+
+    def put(self, request, pk):
+        return self._save(request, pk, partial=False)
+
+    def patch(self, request, pk):
+        return self._save(request, pk, partial=True)
+
+    def _save(self, request, pk, partial):
+        product = self.get_object(pk)
+        if not product:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = ProductSerializer(
+            product, data=request.data, partial=partial, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, pk):
+        product = self.get_object(pk)
+        if not product:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        product.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LoginView(APIView):

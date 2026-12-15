@@ -115,3 +115,29 @@ export async function updateParty(resource, id, payload) {
 export async function deleteParty(resource, id) {
   await api.delete(`/${resource}/${id}/`);
 }
+
+export async function fetchProducts(params) {
+  const { data } = await api.get("/products/", { params });
+  return data;
+}
+
+export async function fetchProductNextCode(branchId) {
+  const { data } = await api.get("/products/next-code/", {
+    params: branchId ? { branch: branchId } : {},
+  });
+  return data.code;
+}
+
+export async function createProduct(payload) {
+  const { data } = await api.post("/products/", payload);
+  return data;
+}
+
+export async function updateProduct(id, payload) {
+  const { data } = await api.put(`/products/${id}/`, payload);
+  return data;
+}
+
+export async function deleteProduct(id) {
+  await api.delete(`/products/${id}/`);
+}

@@ -9,6 +9,7 @@ import CreateUserView from "@/views/CreateUserView.vue";
 import LoginView from "@/views/LoginView.vue";
 import NameEntryView from "@/views/NameEntryView.vue";
 import PartyEntryView from "@/views/PartyEntryView.vue";
+import ProductEntryView from "@/views/ProductEntryView.vue";
 import { useAuthStore } from "@/stores/auth";
 import { modules as moduleGroups } from "@/data/modules";
 
@@ -92,7 +93,6 @@ const modulePages = [
   { path: "/reports/salary-payment-report", name: "reports-salary-payment-report", title: "Salary Payment Report", module: "Reports Module", icon: "billing", description: "Salary payment history report." },
 
   // Administration
-  { path: "/admin/product-entry", name: "admin-product-entry", title: "Product Entry", module: "Administration", icon: "package", description: "Add and manage products with pricing, SKU, and tax settings." },
   { path: "/admin/product-list", name: "admin-product-list", title: "Product List", module: "Administration", icon: "package", description: "Master product catalog with edit and status controls." },
   { path: "/admin/product-ledger", name: "admin-product-ledger", title: "Product Ledger", module: "Administration", icon: "reports", description: "Item-wise stock movement ledger." },
   { path: "/admin/damage-entry", name: "admin-damage-entry", title: "Damage Entry", module: "Administration", icon: "billing", description: "Record damaged or lost stock adjustments." },
@@ -220,6 +220,17 @@ const router = createRouter({
         icon: "hr",
         description: "Create and update branch-wise supplier profiles.",
         resource: "suppliers",
+      },
+    },
+    {
+      path: "/admin/product-entry",
+      name: "admin-product-entry",
+      component: ProductEntryView,
+      meta: {
+        title: "Product Entry",
+        module: "Administration",
+        icon: "package",
+        description: "Add and manage products with pricing, SKU, and tax settings.",
       },
     },
     ...modulePages.map((p) => ({

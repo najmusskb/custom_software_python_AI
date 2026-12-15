@@ -231,6 +231,50 @@ class Area(BranchScopedNameItem):
         return self.area_name
 
 
+class Product(BranchScopedNameItem):
+    branch = models.ForeignKey(
+        Branch, on_delete=models.CASCADE, related_name="products"
+    )
+    category = models.ForeignKey(
+        Category, on_delete=models.PROTECT, related_name="products"
+    )
+    unit = models.ForeignKey(
+        Unit, on_delete=models.PROTECT, related_name="products"
+    )
+    product_code = models.CharField(max_length=30)
+    code_number = models.PositiveBigIntegerField(default=0, editable=False)
+    product_name = models.CharField(max_length=200)
+    vat_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    reorder_level = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    purchase_rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    sale_rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    wholesale_rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    image = models.ImageField(upload_to="products/", blank=True, null=True)
+    is_service = models.BooleanField(default=False)
+    is_serial = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "tbl_product"
+        ordering = ["product_name"]
+        verbose_name = "Product"
+        verbose_name_plural = "Products"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["branch", "product_code"], name="uniq_product_branch_code"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["branch", "is_active"], name="idx_product_branch_active"),
+            models.Index(fields=["branch", "category"], name="idx_product_branch_category"),
+            models.Index(fields=["branch", "product_name"], name="idx_product_branch_name"),
+            models.Index(fields=["branch", "code_number"], name="idx_product_branch_code_number"),
+            models.Index(fields=["branch", "-created_at"], name="idx_product_branch_created"),
+        ]
+
+    def __str__(self):
+        return f"{self.product_code} - {self.product_name}"
+
+
 class Party(BranchScopedNameItem):
     area = models.ForeignKey(
         Area,
